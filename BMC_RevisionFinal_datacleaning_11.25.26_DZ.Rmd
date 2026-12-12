@@ -1,0 +1,1217 @@
+---
+title: "BMC Revision.Final.11.25.2026"
+author: "Danruo"
+date: "2026-11-25"
+output: 
+  html_document:
+    code_foldin: hide
+---
+
+# Summary
+
+* This script includes R codes for the final version of the manuscript for the manuscript " ".
+
+* Last modified 11.30.2025-last checked 3.3.2026-last checked 11.11.2026- final revision 11.25.26
+
+## required packages
+```{r setup, include=TRUE,message = FALSE}
+library(lavaan)
+library(dplyr)
+library(patchwork)
+library(tidyverse)
+library(broom)
+library(corrr)
+library(sm)
+library(semPlot)
+library(sjPlot)
+library(sjmisc)
+library(ggplot2)
+library(plyr)
+library(arsenal)
+library(knitr)
+library(kableExtra)
+theme_set(theme_sjplot())
+options(scipen=999,digits = 6)
+```
+
+#### load datasets and select variables (sub-datasets)
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+#demographics
+# demographics
+datapath <- "/Users/danruozhong/Desktop/Monk Lab/SMFM Conference/1. manuscript/0. manuscript with numom2b data.10.28.25/0. SMFM data/"
+
+Demo <- read.csv(paste(datapath, "demographics.csv", sep = ""), header = TRUE)
+
+Demo <- Demo %>%
+  select(
+    StudyID,
+    GAwks_screen,
+    Age_at_V1,
+    AgeCat_V1,
+    CRace,
+    Race,
+    eRace,
+    eHispanic,
+    BMI,
+    BMI_Cat,
+    Education,
+    SmokeCat1,
+    SmokeCat2,
+    GravCat,
+    PctFedPoverty
+  )
+
+Demo <- Demo %>%
+  dplyr::rename(STUDYID = StudyID)
+
+#V1A (maternal interview Visit 1)
+V1A <- read.csv(paste(datapath,"v1a.csv",sep=''), header = TRUE)
+
+V1A <- V1A %>%
+  select(
+    STUDYID,
+    V1ADate,
+    V1ADATE_INT,
+    V1AB01_Date,
+    V1AB01_INT,
+    V1AD01a,
+    V1AD01b,
+    V1AF02,
+    V1AF14,
+    V1AG01,
+    V1AH01,
+    V1AH02,
+    V1AH03,
+    V1AH04,
+    V1AH05,
+    V1AH06,
+    V1AH07,
+    V1AH08,
+    V1AH09,
+    V1AH10,
+    V1AG11
+  )
+
+#V1B (Clinical Measurements Visit 1)
+V1B <- read.csv(paste(datapath,"v1b.csv",sep=''), header = TRUE)
+
+V1B <- V1B %>%
+  select(
+    STUDYID,
+    V1BDate,
+    V1BDATE_INT,
+    V1BA01_KG,
+    V1BA01_LB,
+    V1BA01a,
+    V1BA02a,
+    V1BA02b,
+    V1BA02c,
+    V1BA03a,
+    V1BA03b,
+    V1BA03c,
+    V1BA04a,
+    V1BA04b,
+    V1BA04c,
+    V1BA05a,
+    V1BA05b,
+    V1BA05c
+  )
+
+#V1C (Edinburgh Postnatal Depression Scale Visit 1)
+V1C <- read.csv(paste(datapath,"v1c.csv",sep=''), header = TRUE)
+
+V1C <- V1C %>%
+  select(
+    STUDYID,
+    V1CDate,
+    V1CDATE_INT,
+    V1CA01,
+    V1CA02,
+    V1CA03,
+    V1CA04,
+    V1CA05,
+    V1CA06,
+    V1CA07,
+    V1CA08,
+    V1CA09,
+    V1CA10
+  )
+
+#V1H (Anxiety Questionnaire Visit 1)
+V1H <- read.csv(paste(datapath,"v1h.csv",sep=''), header = TRUE)
+
+V1H <- V1H %>%
+  select(
+    STUDYID,
+    V1HDate,
+    V1HDATE_INT,
+    V1HA01,
+    V1HA02,
+    V1HA03,
+    V1HA04,
+    V1HA05,
+    V1HA06,
+    V1HA07,
+    V1HA08,
+    V1HA09,
+    V1HA10,
+    V1HA11,
+    V1HA12,
+    V1HA13,
+    V1HA14,
+    V1HA15,
+    V1HA16,
+    V1HA17,
+    V1HA18,
+    V1HA19,
+    V1HA20
+  )
+
+#V2A (maternal interview visit 2)
+V2A <- read.csv(paste(datapath,"v2a.csv",sep=''), header = TRUE)
+
+V2A <- V2A %>%
+  select(
+    STUDYID,
+    V2ADate,
+    V2ADATE_INT
+  )
+
+#V2B (clinical measurements visit 2)
+V2B <- read.csv(paste(datapath,"v2b.csv", sep=''), header = TRUE)
+
+V2B <- V2B %>%
+  select(
+    STUDYID,
+    V2BDate,
+    V2BDATE_INT,
+    V2BA01_KG,
+    V2BA01_LB,
+    V2BA01a
+  )
+
+#V3A (maternal interview visit 3)
+V3A <- read.csv(paste(datapath,"v3a.csv", sep=''), header = TRUE)
+
+V3A <- V3A %>%
+  select(
+    STUDYID,
+    V3ADate,
+    V3ADATE_INT,
+    V3AG01,
+    V3AG02,
+    V3AG03,
+    V3AG04,
+    V3AG05,
+    V3AG06,
+    V3AG07,
+    V3AG08,
+    V3AG09,
+    V3AG10
+  )
+
+#V3B (clinical measurement visit 3)
+V3B <- read.csv(paste(datapath,"v3b.csv",sep=''), header = TRUE)
+
+V3B <- V3B %>%
+  select(
+    STUDYID,
+    V3BDate,
+    V3BDATE_INT,
+    V3BA01_KG,
+    V3BA01_LB,
+    V3BA01a
+  )
+
+#V3C (Edinburgh Postnatal Depression Scale Visit 3)
+V3C <- read.csv(paste(datapath,"v3c.csv", sep=''), header = TRUE)
+
+V3C <- V3C %>%
+  select(
+    STUDYID,
+    V3CDate,
+    V3CDATE_INT,
+    V3CA01,
+    V3CA02,
+    V3CA03,
+    V3CA04,
+    V3CA05,
+    V3CA06,
+    V3CA07,
+    V3CA08,
+    V3CA09,
+    V3CA10
+  )
+
+#CBA (newborn outcomes birth -28 days)
+CBA <- read.csv(paste(datapath,"cba.csv", sep=''), header = TRUE)
+
+CBA <- CBA %>%
+  select(
+    STUDYID,
+    CBADate,
+    CBADATE_INT,
+    CBAA06a,
+    CBAA06b,
+    CBAA07a,
+    CBAA07b,
+    CBAA08a,
+    CBAA08b,
+    CBAA05a_Gm,
+    CBAA05b_Lbs,
+    CBAA05b_Oz,
+    CBAA02
+  )
+
+#CMA (labor, delivery, and postpartum)
+CMA <- read.csv(paste(datapath,"cma.csv",sep=''), header = TRUE)
+
+CMA <- CMA %>%
+  select(
+    STUDYID,
+    CMADate,
+    CMADATE_INT,
+    CMAB01a1,
+    CMAB01a2,
+    CMAC03_wks,
+    CMAC03_days
+  )
+
+#merge all data files
+data_list <- list(
+  Demo,
+  V1A,
+  V1B,
+  V1C,
+  V1H,
+  V2A,
+  V2B,
+  V3A,
+  V3B,
+  V3C,
+  CBA,
+  CMA
+)
+
+SMFM<- reduce(data_list, full_join, by = "STUDYID")
+
+# see if there is any duplicates after merge 
+colnames_list <- lapply(SMFM, names)
+
+# and the output shows that there is none 
+duplicated_vars <- Reduce(intersect, colnames_list)
+duplicated_vars
+
+#See how many participants (n=10038)
+sum(!is.na(SMFM$STUDYID))
+```
+
+### Prep and rename variables for analysis (descriptives can be found in each code book)
+#### Maternal Weight (Weights were measured at four visits: early pregnancy (Visit 1, 6–13 weeks), mid-pregnancy (Visit 2, 16–22 weeks), late-pregnancy (Visit 3, 22–29 weeks), and immediately prior to delivery (Visit 4).) 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+#Prepregnant Weight
+table(!is.na(SMFM$V1AD01a), !is.na(SMFM$V1AD01b))
+
+SMFM <- SMFM %>%
+  mutate(
+    Weight_prepreg_kg = ifelse(
+      !is.na(V1AD01a),         # if kg value exists, use it
+      V1AD01a,                 # keep as kg
+      V1AD01b * 0.453592       # otherwise, convert lb to kg
+    )
+  ) %>%
+  select(-V1AD01a, -V1AD01b)   # remove original kg/lb variables for cleanliness
+
+#Visit 1 Weight 
+table(!is.na(SMFM$V1BA01_KG), !is.na(SMFM$V1BA01_LB))
+
+# visit 1 weight: unify to kg
+SMFM <- SMFM %>%
+  mutate(
+    Weight_V1_kg = ifelse(
+      !is.na(V1BA01_KG),       # if kg exists, use it
+      V1BA01_KG,
+      V1BA01_LB * 0.453592     # else convert lb to kg
+    )
+  ) %>%
+  select(-V1BA01_KG, -V1BA01_LB)   # optional: drop original two cols
+
+# Visit 1 anthropometric measures - average the 3 repeated measurements
+
+SMFM <- SMFM %>%
+  mutate(
+    Height_V1_cm = rowMeans(select(., V1BA02a, V1BA02b, V1BA02c), na.rm = TRUE), #height
+    WaistNat_V1_cm = rowMeans(select(., V1BA03a, V1BA03b, V1BA03c), na.rm = TRUE),  #natural waist
+    WaistIliac_V1_cm = rowMeans(select(., V1BA04a, V1BA04b, V1BA04c), na.rm = TRUE), #waist over iliac crest
+    Hip_V1_cm = rowMeans(select(., V1BA05a, V1BA05b, V1BA05c), na.rm = TRUE)# hip circumference
+  ) %>%
+  select(-V1BA02a, -V1BA02b, -V1BA02c,
+         -V1BA03a, -V1BA03b, -V1BA03c,
+         -V1BA04a, -V1BA04b, -V1BA04c,
+         -V1BA05a, -V1BA05b, -V1BA05c)   # remove raw measure columns
+
+# Calculate BMI and Waist-to-Hip Ratio at Visit 1
+SMFM <- SMFM %>%
+  mutate(
+    BMI_V1 = Weight_V1_kg / (Height_V1_cm / 100)^2,   # BMI = kg / m^2
+    WHR_V1 = WaistIliac_V1_cm / Hip_V1_cm             # Waist-to-hip ratio
+  ) 
+
+summary(SMFM$BMI_V1)
+
+#Visit 2 Weight 
+# Check overlap between V2BA01_KG and V2BA01_LB
+table(!is.na(SMFM$V2BA01_KG), !is.na(SMFM$V2BA01_LB))
+
+# Combine Visit 2 weight (kg and lb) into one unified variable in kg
+SMFM <- SMFM %>%
+  mutate(
+    Weight_V2_kg = ifelse(
+      !is.na(V2BA01_KG),       # if kg exists, use it
+      V2BA01_KG,
+      V2BA01_LB * 0.453592     # otherwise convert lb to kg
+    )
+  ) %>%
+  select(-V2BA01_KG, -V2BA01_LB)   # remove original columns for cleanliness
+
+# Calculate BMI at Visit 2 (using the same height as Visit 1)
+SMFM <- SMFM %>%
+  mutate(
+    BMI_V2 = Weight_V2_kg / (Height_V1_cm / 100)^2   # BMI = kg / m^2
+  )
+
+#Visit 3 Weight 
+# Check overlap between V3BA01_KG and V3BA01_LB
+table(!is.na(SMFM$V3BA01_KG), !is.na(SMFM$V3BA01_LB))
+
+# Combine Visit 3 weight (kg and lb) into one unified variable in kg
+SMFM <- SMFM %>%
+  mutate(
+    Weight_V3_kg = ifelse(
+      !is.na(V3BA01_KG),       # if kg exists, use it
+      V3BA01_KG,               # keep as kg
+      V3BA01_LB * 0.453592     # otherwise convert lb to kg
+    )
+  ) %>%
+  select(-V3BA01_KG, -V3BA01_LB)   # remove original kg/lb columns
+
+# Calculate BMI at Visit 3 (using the same height as Visit 1)
+SMFM <- SMFM %>%
+  mutate(
+    BMI_V3 = Weight_V3_kg / (Height_V1_cm / 100)^2   # BMI = weight (kg) / height (m)^2
+  )
+
+# Weight before delivery
+# Check overlap between CMAB01a1 (kg) and CMAB01a2 (lb)
+table(!is.na(SMFM$CMAB01a1), !is.na(SMFM$CMAB01a2))
+
+# Combine last weight prior to delivery (kg and lb) into one unified variable in kg
+SMFM <- SMFM %>%
+  mutate(
+    Weight_delivery_kg = ifelse(
+      !is.na(CMAB01a1),       # if kg value exists, use it
+      CMAB01a1,               # keep as kg
+      CMAB01a2 * 0.453592     # otherwise convert lb to kg
+    )
+  ) %>%
+  select(-CMAB01a1, -CMAB01a2)   # remove original kg/lb columns for cleanliness
+
+# Calculate BMI at delivery (using height from Visit 1)
+SMFM <- SMFM %>%
+  mutate(
+    BMI_delivery = Weight_delivery_kg / (Height_V1_cm / 100)^2
+  )
+
+# Calculate Prepregnancy BMI (this is put at the last because we need height 1 to be calculated first)
+SMFM <- SMFM %>%
+  mutate(
+    Height_V1_m = Height_V1_cm / 100,  # convert cm to meters
+    BMI_prepreg = Weight_prepreg_kg / (Height_V1_m ^ 2)
+  )
+
+# Summary of all BMI variables
+summary(select(SMFM, BMI_prepreg, BMI_V1, BMI_V2, BMI_V3, BMI_delivery))
+```
+
+```{r}
+nutrition_datapath <- "/Users/danruozhong/Desktop/Monk Lab/SMFM Conference/1. manuscript/0. manuscript with numom2b data.10.28.25/0. manuscript analysis and writing/0. revision BMJ Pregnancy and Childbirth/Revision_9.8.2026/"
+
+Nutrition <- read.csv(paste(nutrition_datapath, "food_frequency_analysis variables_for Zheshu.csv", sep = ""), header = TRUE)
+
+# 1. Nutrition keep only two column
+Nutrition <- Nutrition[, c("StudyID", "AHEI2010")]
+
+# 2. change "StudyID" to "STUDYID"
+names(Nutrition)[names(Nutrition) == "StudyID"] <- "STUDYID"
+
+# 3. No duplicates in Nutrition 
+stopifnot(!anyDuplicated(Nutrition$STUDYID))
+
+# 4. merge
+SMFM <- dplyr::left_join(SMFM, Nutrition, by = "STUDYID")
+
+# 5. check
+nrow(SMFM)
+summary(SMFM$AHEI2010)
+sd(SMFM$AHEI2010, na.rm = TRUE)
+
+#gravidity
+table(SMFM$GravCat)
+
+#maternal height (Height_V1_cm) 
+summary(SMFM$Height_V1_cm)
+sd(SMFM$Height_V1_cm, na.rm = TRUE)
+
+```
+
+### Further data cleaning
+
+#### EXCLUDING MATERNAL BMI VALUES checked 9.8 and 11.25.26
+```{r clean-implausible-bmi, include=TRUE, message=FALSE, warning=FALSE}
+# Record sample size before cleaning
+N_rows_before_BMI <- nrow(SMFM)
+N_IDs_before_BMI <- dplyr::n_distinct(SMFM$STUDYID)
+
+weight_vars <- c(
+  "Weight_prepreg_kg",
+  "Weight_V1_kg",
+  "Weight_V2_kg",
+  "Weight_V3_kg",
+  "Weight_delivery_kg"
+)
+
+bmi_vars <- c(
+  "BMI_prepreg",
+  "BMI_V1",
+  "BMI_V2",
+  "BMI_V3",
+  "BMI_delivery"
+)
+
+# Preserve all five measurements BEFORE making any changes
+Weight_original <- as.matrix(SMFM[, weight_vars])
+storage.mode(Weight_original) <- "double"
+
+weight_difference_threshold <- 18.1
+
+# Reference measurements for each time point:
+# Prepregnancy: V1 and V2
+# V1: prepregnancy and V2
+# V2: V1 and V3
+# V3: V2 and delivery
+# Delivery: V2 and V3
+reference_columns <- list(
+  c(2, 3),
+  c(1, 3),
+  c(2, 4),
+  c(3, 5),
+  c(3, 4)
+)
+
+# Flag measurements using the same rule at every time point
+flag_measurement <- function(value, ref1, ref2, threshold) {
+  flag <- rep(FALSE, length(value))
+
+  valid <- is.finite(value) &
+    is.finite(ref1) &
+    is.finite(ref2)
+
+  flag[valid] <-
+    abs(value[valid] - ref1[valid]) > threshold &
+    abs(value[valid] - ref2[valid]) > threshold &
+    (value[valid] - ref1[valid]) *
+      (value[valid] - ref2[valid]) > 0 &
+    abs(ref1[valid] - ref2[valid]) <= threshold
+
+  flag
+}
+
+Weight_flag <- matrix(
+  FALSE,
+  nrow = nrow(Weight_original),
+  ncol = ncol(Weight_original),
+  dimnames = list(NULL, weight_vars)
+)
+
+# Assess ALL time points using the unchanged original data
+for (j in seq_along(weight_vars)) {
+  refs <- reference_columns[[j]]
+
+  Weight_flag[, j] <- flag_measurement(
+    value = Weight_original[, j],
+    ref1 = Weight_original[, refs[1]],
+    ref2 = Weight_original[, refs[2]],
+    threshold = weight_difference_threshold
+  )
+}
+
+# Create audit table before changing any values
+flag_location <- which(Weight_flag, arr.ind = TRUE)
+
+flag_rows <- flag_location[, "row"]
+flag_cols <- flag_location[, "col"]
+
+ref1_cols <- vapply(
+  reference_columns, function(x) x[1], numeric(1)
+)
+ref2_cols <- vapply(
+  reference_columns, function(x) x[2], numeric(1)
+)
+
+BMI_weight_values_set_to_NA <- data.frame(
+  STUDYID = SMFM$STUDYID[flag_rows],
+  assessment = weight_vars[flag_cols],
+  original_weight_kg = Weight_original[flag_location],
+  reference_1 = weight_vars[ref1_cols[flag_cols]],
+  reference_1_weight_kg = Weight_original[
+    cbind(flag_rows, ref1_cols[flag_cols])
+  ],
+  reference_2 = weight_vars[ref2_cols[flag_cols]],
+  reference_2_weight_kg = Weight_original[
+    cbind(flag_rows, ref2_cols[flag_cols])
+  ],
+  stringsAsFactors = FALSE
+)
+
+kable(BMI_weight_values_set_to_NA, row.names = FALSE) %>%
+  kable_classic(., full=F)
+
+# Display original trajectories for affected participants
+BMI_trajectory_review <- SMFM[
+  rowSums(Weight_flag) > 0,
+  c("STUDYID", weight_vars)
+]
+
+kable(BMI_trajectory_review, row.names = FALSE) %>%
+  kable_classic(., full=F)
+
+# Apply all flags together AFTER assessment is complete
+Weight_clean <- Weight_original
+Weight_clean[Weight_flag] <- NA_real_
+
+SMFM[, weight_vars] <- as.data.frame(Weight_clean)
+
+# Recalculate all corresponding BMI variables
+for (j in seq_along(weight_vars)) {
+  SMFM[[bmi_vars[j]]] <-
+    SMFM[[weight_vars[j]]] / (SMFM$Height_V1_cm / 100)^2
+}
+
+# Total measurements and unique participants affected
+BMI_cleaning_summary <- data.frame(
+  measurements_set_to_NA = sum(Weight_flag),
+  participants_affected = dplyr::n_distinct(
+    BMI_weight_values_set_to_NA$STUDYID,
+    na.rm = TRUE
+  )
+)
+
+kable(BMI_cleaning_summary, row.names = FALSE) %>%
+  kable_classic(., full=F)
+
+
+# Number of measurements changed at each time point
+BMI_cleaning_by_assessment <- data.frame(
+  assessment = bmi_vars,
+  measurements_set_to_NA = colSums(Weight_flag)
+)
+
+print(BMI_cleaning_by_assessment, row.names = FALSE)
+
+# BMI distributions after cleaning
+summary(SMFM[, bmi_vars])
+
+# Confirm that no rows or participants were deleted
+data.frame(
+  rows_before = N_rows_before_BMI,
+  rows_after = nrow(SMFM),
+  IDs_before = N_IDs_before_BMI,
+  IDs_after = dplyr::n_distinct(SMFM$STUDYID)
+)
+
+#prepregnancy BMI status 
+SMFM <- SMFM %>%
+  mutate(
+    BMI_prepreg_3cat = case_when(
+      BMI_prepreg < 18.5 ~ "Underweight",
+      BMI_prepreg < 25   ~ "Normal weight",
+      BMI_prepreg >= 25  ~ "Overweight/Obese",
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+#### Baby Outcomes checked 9.8 and 11.25.26
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+### baby length ###
+# Check overlap between cm and inches
+table(!is.na(SMFM$CBAA06a), !is.na(SMFM$CBAA06b))
+
+# Combine into a single length variable (in cm)
+SMFM <- SMFM %>%
+  mutate(
+    BabyLength_cm = ifelse(
+      !is.na(CBAA06a),
+      CBAA06a,             # if cm value exists, use it
+      CBAA06b * 2.54       # otherwise convert inches to cm
+    )
+  ) %>%
+  select(-CBAA06a, -CBAA06b)  # remove original columns
+
+### baby head circumference ###
+# Check overlap between cm and inches
+table(!is.na(SMFM$CBAA07a), !is.na(SMFM$CBAA07b))
+
+# Combine into a single baby head circumference variable (in cm)
+SMFM <- SMFM %>%
+  mutate(
+    BabyHeadCircum_cm = ifelse(
+      !is.na(CBAA07a),
+      CBAA07a,             # if cm value exists, use it
+      CBAA07b * 2.54       # otherwise convert inches to cm
+    )
+  ) %>%
+  select(-CBAA07a, -CBAA07b)  # remove original columns
+
+### baby abdominal circumference ###
+# Check overlap between cm and inches
+table(!is.na(SMFM$CBAA08a), !is.na(SMFM$CBAA08b))
+
+# Combine into a single baby abdominal circumference variable (in cm)
+SMFM <- SMFM %>%
+  mutate(
+    BabyAbCircum_cm = ifelse(
+      !is.na(CBAA08a),
+      CBAA08a,             # if cm value exists, use it
+      CBAA08b * 2.54       # otherwise convert inches to cm
+    )
+  ) %>%
+  select(-CBAA08a, -CBAA08b)  # remove original columns
+
+### baby birth weight###
+# Check overlap between grams, lbs, and oz
+table(!is.na(SMFM$CBAA05a_Gm), !is.na(SMFM$CBAA05b_Lbs), !is.na(SMFM$CBAA05b_Oz))
+
+# Combine all birth weight measurements into one variable (grams)
+SMFM <- SMFM %>%
+  mutate(
+    BirthWeight_g = case_when(
+      !is.na(CBAA05a_Gm) ~ CBAA05a_Gm,  # use grams directly
+      !is.na(CBAA05b_Lbs) & !is.na(CBAA05b_Oz) ~ 
+        (CBAA05b_Lbs * 453.592) + (CBAA05b_Oz * 28.3495),  # convert lbs + oz to grams
+      !is.na(CBAA05b_Lbs) ~ CBAA05b_Lbs * 453.592,          # convert lbs to grams
+      !is.na(CBAA05b_Oz) ~ CBAA05b_Oz * 28.3495,            # convert oz to grams
+      TRUE ~ NA_real_
+    )
+  ) %>%
+  select(-CBAA05a_Gm, -CBAA05b_Lbs, -CBAA05b_Oz)  # remove original columns
+
+### BABY SEX (CBAA02)###
+#missing data 
+SMFM %>%
+  dplyr::summarise(
+    total_N = dplyr::n(),
+    missing_N = sum(is.na(CBAA02)),
+    missing_pct = round(mean(is.na(CBAA02)) * 100, 2)
+  ) %>%
+  kable(.) %>%
+  kable_classic(., full=F)
+
+# Rename and recode baby sex variable
+SMFM <- SMFM %>% 
+  dplyr::rename(baby_sex = CBAA02) %>%
+  mutate(
+    baby_sex = case_when(
+      baby_sex == 1 ~ 1,
+      baby_sex == 2 ~ 0,
+      TRUE ~ NA_real_
+    )
+  )
+
+class(SMFM$baby_sex)
+
+SMFM$baby_sex <- factor(SMFM$baby_sex,
+                       levels = c(0,1),
+                       labels = c("Female","Male"))
+
+table(SMFM$baby_sex) #I suspect 1 = male, 0= female
+
+#missing 
+(10038-4568-4848)/10038 #0.0619645
+```
+
+#### NEONATAL—DIAGNOSE AND EXCLUDE DATA-ENTRY ERRORS
+```{r clean-neonatal-errors, include=TRUE, message=FALSE, warning=FALSE}
+############################################################
+# Diagnose and clean clear neonatal data-entry errors
+#
+# Extreme but internally consistent neonatal measurements
+# are retained. Only clearly impossible measurements or
+# measurements markedly inconsistent with at least two other
+# indicators of infant size are coded as missing.
+#
+# Gestational ages of 17–47 completed weeks are retained
+# unless markedly inconsistent with neonatal size.
+#
+# Only individual measurements are set to NA.
+# No participants or rows are deleted.
+############################################################
+
+# Record sample size before cleaning
+N_rows_before_neonatal <- nrow(SMFM)
+
+N_IDs_before_neonatal <-
+  dplyr::n_distinct(SMFM$STUDYID)
+
+# Calculate gestational age in days
+SMFM$gestational_age_days_raw <-
+  SMFM$CMAC03_wks * 7 + SMFM$CMAC03_days
+
+
+############################################################
+# 1. Count measurements outside broad screening ranges
+#
+# These values are flagged for review only and are not
+# automatically excluded.
+############################################################
+
+neonatal_screening_summary <- data.frame(
+  variable = c(
+    "BabyHeadCircum_cm",
+    "BabyLength_cm",
+    "BirthWeight_g",
+    "gestational_age_days_raw"
+  ),
+
+  n_flagged_for_review = c(
+    sum(
+      SMFM$BabyHeadCircum_cm < 25 |
+        SMFM$BabyHeadCircum_cm > 45,
+      na.rm = TRUE
+    ),
+
+    sum(
+      SMFM$BabyLength_cm < 40 |
+        SMFM$BabyLength_cm > 60,
+      na.rm = TRUE
+    ),
+
+    sum(
+      SMFM$BirthWeight_g < 1000 |
+        SMFM$BirthWeight_g > 6000,
+      na.rm = TRUE
+    ),
+
+    sum(
+      SMFM$gestational_age_days_raw < 168 |
+        SMFM$gestational_age_days_raw > 294,
+      na.rm = TRUE
+    )
+  )
+)
+
+neonatal_screening_summary%>%
+  kable(.) %>%
+  kable_classic(., full=F)
+
+############################################################
+# 2. Identify clear errors using conservative rules
+############################################################
+
+neonatal_error_check <- SMFM %>%
+  dplyr::mutate(
+
+    ##########################################################
+    # Indicators that the infant was approximately term-sized
+    ##########################################################
+
+    # 37 weeks through 47 weeks + 6 days
+    indicator_term_GA =
+      !is.na(gestational_age_days_raw) &
+      gestational_age_days_raw >= 259 &
+      gestational_age_days_raw <= 335,
+
+    indicator_term_weight =
+      !is.na(BirthWeight_g) &
+      BirthWeight_g >= 2500,
+
+    indicator_term_length =
+      !is.na(BabyLength_cm) &
+      BabyLength_cm >= 45,
+
+    indicator_term_head =
+      !is.na(BabyHeadCircum_cm) &
+      BabyHeadCircum_cm >= 30,
+
+    # Number of neonatal measurements suggesting
+    # an approximately term-sized infant
+    n_term_size_indicators =
+      indicator_term_weight +
+      indicator_term_length +
+      indicator_term_head,
+
+
+    ##########################################################
+    # Gestational age
+    #
+    # Gestational age is treated as erroneous when:
+    # 1. The recorded days component is outside 0–6;
+    # 2. Total GA is below 17 weeks or above 47 weeks + 6 days;
+    # 3. GA is below 24 weeks but at least two neonatal
+    #    measurements indicate a term-sized infant.
+    ##########################################################
+
+    error_GA =
+      (
+        !is.na(CMAC03_days) &
+        (CMAC03_days < 0 | CMAC03_days > 6)
+      ) |
+      (
+        !is.na(gestational_age_days_raw) &
+        (
+          gestational_age_days_raw < 119 |
+          gestational_age_days_raw > 335 |
+          (
+            gestational_age_days_raw < 168 &
+            n_term_size_indicators >= 2
+          )
+        )
+      ),
+
+
+    ##########################################################
+    # Head circumference
+    #
+    # Erroneous if clearly impossible, or below 25 cm while
+    # at least two other indicators suggest a term-sized infant
+    ##########################################################
+
+    error_head =
+      (
+        !is.na(BabyHeadCircum_cm) &
+        BabyHeadCircum_cm > 50
+      ) |
+      (
+        !is.na(BabyHeadCircum_cm) &
+        BabyHeadCircum_cm < 25 &
+        (
+          indicator_term_GA +
+          indicator_term_weight +
+          indicator_term_length
+        ) >= 2
+      ),
+
+
+    ##########################################################
+    # Infant length
+    #
+    # Erroneous if clearly impossible, or below 40 cm while
+    # at least two other indicators suggest a term-sized infant
+    ##########################################################
+
+    error_length =
+      (
+        !is.na(BabyLength_cm) &
+        BabyLength_cm > 100
+      ) |
+      (
+        !is.na(BabyLength_cm) &
+        BabyLength_cm < 40 &
+        (
+          indicator_term_GA +
+          indicator_term_weight +
+          indicator_term_head
+        ) >= 2
+      ),
+
+
+    ##########################################################
+    # Birth weight
+    #
+    # Erroneous if clearly impossible, or below 1,000 g while
+    # at least two other indicators suggest a term-sized infant
+    ##########################################################
+
+    error_birthweight =
+      (
+        !is.na(BirthWeight_g) &
+        BirthWeight_g > 7000
+      ) |
+      (
+        !is.na(BirthWeight_g) &
+        BirthWeight_g < 1000 &
+        (
+          indicator_term_GA +
+          indicator_term_length +
+          indicator_term_head
+        ) >= 2
+      )
+  )
+
+############################################################
+# 3. Create an audit table before changing values
+############################################################
+
+neonatal_values_set_to_NA <- dplyr::bind_rows(
+
+  neonatal_error_check %>%
+    dplyr::filter(error_GA) %>%
+    dplyr::transmute(
+      STUDYID,
+      variable = "gestational_age_days",
+      original_value = gestational_age_days_raw,
+      reason = dplyr::case_when(
+        !is.na(CMAC03_days) &
+          (CMAC03_days < 0 | CMAC03_days > 6) ~
+          "Invalid recorded days component",
+
+        gestational_age_days_raw < 119 |
+          gestational_age_days_raw > 335 ~
+          "Outside 17–47 completed weeks",
+
+        TRUE ~
+          "Below 24 weeks and inconsistent with at least two neonatal size indicators"
+      )
+    ),
+
+  neonatal_error_check %>%
+    dplyr::filter(error_head) %>%
+    dplyr::transmute(
+      STUDYID,
+      variable = "BabyHeadCircum_cm",
+      original_value = BabyHeadCircum_cm,
+      reason =
+        "Clearly impossible or inconsistent with at least two other size indicators"
+    ),
+
+  neonatal_error_check %>%
+    dplyr::filter(error_length) %>%
+    dplyr::transmute(
+      STUDYID,
+      variable = "BabyLength_cm",
+      original_value = BabyLength_cm,
+      reason =
+        "Clearly impossible or inconsistent with at least two other size indicators"
+    ),
+
+  neonatal_error_check %>%
+    dplyr::filter(error_birthweight) %>%
+    dplyr::transmute(
+      STUDYID,
+      variable = "BirthWeight_g",
+      original_value = BirthWeight_g,
+      reason =
+        "Clearly impossible or inconsistent with at least two other size indicators"
+    )
+) %>%
+  dplyr::arrange(
+    variable,
+    STUDYID
+  )
+
+# Display all measurements that will be changed
+neonatal_values_set_to_NA%>%
+  kable(.) %>%
+  kable_classic(., full=F)
+
+
+############################################################
+# 4. Set only identified measurements to NA
+############################################################
+
+# Preserve raw gestational age and create a cleaned version
+SMFM$gestational_age_days <-
+  SMFM$gestational_age_days_raw
+
+SMFM$gestational_age_days[
+  neonatal_error_check$error_GA
+] <- NA_real_
+
+SMFM$BabyHeadCircum_cm[
+  neonatal_error_check$error_head
+] <- NA_real_
+
+SMFM$BabyLength_cm[
+  neonatal_error_check$error_length
+] <- NA_real_
+
+SMFM$BirthWeight_g[
+  neonatal_error_check$error_birthweight
+] <- NA_real_
+
+
+SMFM <- SMFM %>%
+  mutate(
+    BirthWeight_kg = BirthWeight_g / 1000
+  )
+
+SMFM <- SMFM %>%
+  mutate(
+    head_vs_length = BabyHeadCircum_cm / BabyLength_cm,
+    head_vs_weight = BabyHeadCircum_cm / BirthWeight_kg,
+    head_vs_ab     = BabyHeadCircum_cm / BabyAbCircum_cm
+  )
+
+#standardized 
+SMFM <- SMFM %>%
+  mutate(
+    head_vs_length_z = as.numeric(scale(head_vs_length)),
+    head_vs_weight_z = as.numeric(scale(head_vs_weight)),
+    head_vs_ab_z     = as.numeric(scale(head_vs_ab))
+  )
+```
+
+```{r, results='asis'}
+summary(tableby(~gestational_age_days, SMFM))
+```
+
+```{r}
+############################################################
+# 5. Recalculate derived variables
+############################################################
+
+SMFM$BirthWeight_kg <-
+  SMFM$BirthWeight_g / 1000
+
+SMFM$preterm <- dplyr::if_else(
+  is.na(SMFM$gestational_age_days),
+  NA,
+  SMFM$gestational_age_days < 259
+)
+
+
+############################################################
+# 6. Summarize cleaning
+############################################################
+
+neonatal_cleaning_summary <- data.frame(
+  measurements_set_to_NA =
+    nrow(neonatal_values_set_to_NA),
+
+  participants_affected =
+    dplyr::n_distinct(
+      neonatal_values_set_to_NA$STUDYID
+    )
+)
+
+neonatal_cleaning_summary
+
+# Number changed for each variable
+neonatal_values_set_to_NA %>%
+  dplyr::count(
+    variable,
+    name = "measurements_set_to_NA"
+  )
+
+# Check gestational-age distribution after cleaning
+SMFM %>%
+  dplyr::summarise(
+    mean_days =
+      mean(gestational_age_days, na.rm = TRUE),
+
+    sd_days =
+      sd(gestational_age_days, na.rm = TRUE),
+
+    min_days =
+      min(gestational_age_days, na.rm = TRUE),
+
+    max_days =
+      max(gestational_age_days, na.rm = TRUE)
+  )
+```
+
+```{r}
+############################################################
+# 7. Confirm that no participants or rows were deleted
+############################################################
+
+data.frame(
+  rows_before = N_rows_before_neonatal,
+  rows_after = nrow(SMFM),
+
+  IDs_before = N_IDs_before_neonatal,
+  IDs_after =
+    dplyr::n_distinct(SMFM$STUDYID)
+)
+
+
+############################################################
+# 8. Numbers reported in the response to reviewers
+############################################################
+
+neonatal_reviewer_summary <- data.frame(
+  total_measurements =
+    nrow(neonatal_values_set_to_NA),
+
+  participants_affected =
+    dplyr::n_distinct(
+      neonatal_values_set_to_NA$STUDYID
+    ),
+
+  infant_length =
+    sum(
+      neonatal_values_set_to_NA$variable ==
+        "BabyLength_cm"
+    ),
+
+  head_circumference =
+    sum(
+      neonatal_values_set_to_NA$variable ==
+        "BabyHeadCircum_cm"
+    ),
+
+  gestational_age =
+    sum(
+      neonatal_values_set_to_NA$variable ==
+        "gestational_age_days"
+    ),
+
+  birth_weight =
+    sum(
+      neonatal_values_set_to_NA$variable ==
+        "BirthWeight_g"
+    )
+)
+
+neonatal_reviewer_summary
+```
+
+* visualize BMI growth
+```{r}
+
+# Select only BMI variables
+bmi_df <- SMFM %>%
+  select(BMI_prepreg, BMI_V1, BMI_V2, BMI_V3, BMI_delivery)
+
+# Convert to long format
+bmi_long <- bmi_df %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Visit",
+    values_to = "BMI"
+  )
+
+# Clean visit labels
+bmi_long$Visit <- factor(
+  bmi_long$Visit,
+  levels = c("BMI_prepreg", "BMI_V1", "BMI_V2", "BMI_V3", "BMI_delivery"),
+  labels = c("Prepreg", "Visit 1", "Visit 2", "Visit 3", "Delivery")
+)
+```
+
+#### Plot: jittered points + mean line
+```{r}
+ggplot(bmi_long, aes(x = Visit, y = BMI)) +
+  geom_jitter(width = 0.15, alpha = 0.25, color = "gray50") +   # scatter points
+  stat_summary(fun = mean, geom = "line", aes(group = 1),
+               linewidth = 1, color = "blue") +                 # mean line
+  stat_summary(fun = mean, geom = "point", size = 2, color = "blue") + # mean points
+  labs(y = "BMI (kg/m²)", x = "", title = "BMI Across Visits") +
+  theme_minimal(base_size = 14)
+```
+
+* **The Cleaned dataset is saved  SMFM.Rdat**.
+
+```{r}
+save(SMFM, file='SMFM.Rdat')
+```

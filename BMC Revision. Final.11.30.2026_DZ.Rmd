@@ -1,0 +1,1307 @@
+---
+title: "BMC Revision. Final.11.30.2026"
+author: "Danruo"
+date: "2026-11-30"
+output: 
+  html_document:
+    code_foldin: hide
+---
+
+# Summary
+
+* This script includes R codes for the final version of the manuscript for the manuscript " ".
+
+* Last modified 11.30.2025-last checked 3.3.2026-last checked 4.1.2026- this is revision 9.8.2026.last checked 11.30.2026
+
+* Dataset has been cleaned using BMC_RevisionFinal_datacleaning_11.11.2026.Rmd file and saved as **SMFM.Rdat**
+
+```{r}
+options(width = 1200)
+library(pacman)
+pacman::p_load(dplyr, tidyr, ggplot2,
+               arsenal,
+               lavaan,
+               knitr,kableExtra,
+               modelsummary, dplyr)
+load("SMFM.Rdat")
+
+outputpath=""
+
+load("SMFM.Rdat")
+
+# Confirm the source of the dataset
+normalizePath("SMFM.Rdat")
+
+# Confirm when the data file was last modified
+file.info("SMFM.Rdat")$mtime
+```
+
+# Analysis 
+
+## Tables/figures in the main manuscript
+
+### Table 1. Characteristics of Study Participants -this is revision 9.8.2026-final revision 12.1.2026
+```{r , include=TRUE, message=FALSE,warning=TRUE, results='asis'}
+#mothers age at time 1(Age_at_V1)
+summary(tableby(~Age_at_V1 + factor(AgeCat_V1) + factor(CRace) + factor(Education) + factor(SmokeCat2) + AHEI2010 + factor(GravCat) + Height_V1_cm + factor(BMI_prepreg_3cat) +
+                  BMI_prepreg + BMI_V1 + BMI_V2 + BMI_V3 + BMI_delivery  
+                 ###### Neonate Characteristics ###### 
+                  + factor(baby_sex) + gestational_age_days + 
+                  BabyHeadCircum_cm + BabyLength_cm + BirthWeight_g +   #birth outcomes
+                  head_vs_length + head_vs_weight,
+                SMFM %>% mutate()))
+library(modelsummary)
+
+```
+
+### Supplemental Table S1 Comparison of Model Fit and AIC Across Maternal BMI Slope Loading Specifications {.tabset}
+
+#### HEAD VS. LENGTH EQUAL LOADINGS####
+
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsLength_EQUAL <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + 1*BMI_V1 + 2*BMI_V2 + 3*BMI_V3 + 4*BMI_delivery
+     
+  i ~~ s
+  
+  # outcome: head vs length difference
+ head_vs_length_z ~ 1+ i + s '
+
+fit_HvL_EQUAL <- growth(Model_HeadVsLength_EQUAL, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvL_EQUAL, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL_EQUAL, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+```
+
+
+#### HEAD VS. LENGTH FIXED LOADINGS####
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsLength_FIXED <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + 1.20*BMI_V1 + 1.90*BMI_V2 + 2.76*BMI_V3 + 3.88*BMI_delivery
+     
+  i ~~ s
+  
+  # outcome: head vs length difference
+ head_vs_length_z ~ 1 + i + s '
+
+fit_HvL_FIXED <- growth(Model_HeadVsLength_FIXED, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvL_FIXED, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL_FIXED, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+```
+
+#### HEAD VS. LENGTH FREE LOADINGS####
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+Model_HeadVsLength_FREE <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+     
+  i ~~ s
+  
+  # outcome: head vs length difference
+ head_vs_length_z ~ 1+ i + s '
+
+fit_HvL_FREE <- growth(Model_HeadVsLength_FREE, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvL_FREE, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL_FREE, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+```
+
+
+#### Model Comparisons: AIC 
+
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+fits <- list(
+  "Equally spaced visits" = fit_HvL_EQUAL,
+  "Fixed timing-based loadings" = fit_HvL_FIXED,
+  "Latent-basis model" = fit_HvL_FREE
+) 
+
+#fixed timing is real time assessment
+
+aic <- sapply(fits, AIC)
+n <- sapply(fits, function(x) lavInspect(x, "nobs"))
+
+data.frame(
+  Model = names(fits),
+  N = n,
+  AIC = round(aic, 2),
+  Delta_AIC = round(aic - min(aic), 2),
+  row.names = NULL
+) %>%
+  kable(.) %>%
+  kable_classic(., full=F)
+
+```
+
+### Supplemental Table S1 (part 2) Comparison of Model Fit and AIC Across Maternal BMI Slope Loading Specifications {.tabset}
+
+#### HEAD VS. WEIGHT EQUAL LOADINGS ####
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsWeight_EQUAL <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + 1*BMI_V1 + 2*BMI_V2 + 3*BMI_V3 + 4*BMI_delivery
+
+  i ~~ s
+
+  # outcome: head vs weight difference
+  head_vs_weight_z ~ 1+ i + s
+'
+
+fit_HvW_EQUAL <- growth(Model_HeadVsWeight_EQUAL, data = SMFM,
+                        missing = "fiml", estimator = "MLR")
+
+summary(fit_HvW_EQUAL, fit.measures = TRUE, standardized = TRUE,
+        rsquare = TRUE, ci = TRUE)
+
+fitMeasures(fit_HvW_EQUAL, c("cfi", "tli", "rmsea", "srmr",
+                            "chisq", "df", "pvalue"))
+```
+
+#### HEAD VS. WEIGHT FIXED LOADINGS ####
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+Model_HeadVsWeight_FIXED <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + 1.20*BMI_V1 + 1.90*BMI_V2 +
+       2.76*BMI_V3 + 3.88*BMI_delivery
+
+  i ~~ s
+
+  # outcome: head vs weight difference
+  head_vs_weight_z ~ 1+ i + s
+'
+
+fit_HvW_FIXED <- growth(Model_HeadVsWeight_FIXED, data = SMFM,
+                        missing = "fiml", estimator = "MLR")
+summary(fit_HvW_FIXED, fit.measures = TRUE, standardized = TRUE,
+        rsquare = TRUE, ci = TRUE)
+fitMeasures(fit_HvW_FIXED, c("cfi", "tli", "rmsea", "srmr",
+                            "chisq", "df", "pvalue"))
+```
+
+#### HEAD VS. WEIGHT FREE LOADINGS ####
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+Model_HeadVsWeight_FREE <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 +
+       NA*BMI_V3 + 1*BMI_delivery
+
+  i ~~ s
+
+  # outcome: head vs weight difference
+  head_vs_weight_z ~ 1+ i + s
+'
+
+fit_HvW_FREE <- growth(Model_HeadVsWeight_FREE, data = SMFM,
+                       missing = "fiml", estimator = "MLR")
+summary(fit_HvW_FREE, fit.measures = TRUE, standardized = TRUE,
+        rsquare = TRUE, ci = TRUE)
+fitMeasures(fit_HvW_FREE, c("cfi", "tli", "rmsea", "srmr",
+                           "chisq", "df", "pvalue"))
+```
+
+
+#### Model Comparisons: AIC #####
+
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+fits <- list(
+  "Equally spaced visits" = fit_HvW_EQUAL,
+  "Fixed timing-based loadings" = fit_HvW_FIXED,
+  "Latent-basis model" = fit_HvW_FREE
+)
+
+aic <- sapply(fits, AIC)
+n <- sapply(fits, function(x) lavInspect(x, "nobs"))
+
+data.frame(
+  Model = names(fits),
+  N = n,
+  AIC = round(aic, 2),
+  Delta_AIC = round(aic - min(aic), 2),
+  row.names = NULL
+) %>%
+  kable(.) %>%
+  kable_classic(., full=F)
+```
+
+### Supplemental Table S2
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+# Variables available at this point in the script
+missing_vars <- c(
+  "BMI_prepreg", "BMI_V1", "BMI_V2", "BMI_V3", "BMI_delivery",
+  "BabyHeadCircum_cm", "BabyLength_cm", "BirthWeight_g",
+  "head_vs_length_z", "head_vs_weight_z",
+  "gestational_age_days", "baby_sex",
+  "Age_at_V1", "AHEI2010", "SmokeCat2",
+  "Race", "GravCat", "Height_V1_cm"
+)
+
+Table_S2 <- data.frame(
+  Variable = missing_vars,
+  Total_N = nrow(SMFM),
+  Observed_N = sapply(
+    SMFM[missing_vars], function(x) sum(!is.na(x))
+  ),
+  Missing_N = sapply(
+    SMFM[missing_vars], function(x) sum(is.na(x))
+  ),
+  Missing_pct = sapply(
+    SMFM[missing_vars],
+    function(x) round(mean(is.na(x)) * 100, 2)
+  ),
+  row.names = NULL
+)
+
+knitr::kable(
+  Table_S2,
+  digits = 2,
+  caption = "Supplemental Table S2. Missing data after cleaning"
+) %>%
+  kable_classic(., full=F)
+```
+
+### Supplemental Table S3. Maternal BMI Growth Pattern Predicts Birth Outcomes (UNADJUSTED MODELS) -this is revision 9.8.2026- last checked 12.1.2026 {.tabset}
+
+####  head vs.length ########## 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsLength <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 +
+       NA*BMI_V3 + 1*BMI_delivery
+     
+  i ~~ s
+  
+  # outcome: head vs length difference
+ head_vs_length_z ~ 1+ i + s '
+
+fit_HvL <- growth(Model_HeadVsLength, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvL, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+# One-sided p-values testing positive associations
+pe_length <- parameterEstimates(fit_HvL)
+pe_length$p_one_sided_positive <- pnorm(
+  pe_length$z,
+  lower.tail = FALSE
+)
+
+# Display paths from i and s to the outcome
+pe_length[
+  pe_length$lhs == "head_vs_length_z" &
+    pe_length$op == "~" &
+    pe_length$rhs %in% c("i", "s"),
+  c("lhs", "rhs", "est", "se", "z",
+    "pvalue", "p_one_sided_positive")
+]
+```
+
+#### head_vs_weight ########## 
+
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+Model_HeadVsWeight <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 +
+       NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+
+  # outcome: head vs weight difference
+   head_vs_weight_z  ~ 1+ i + s '
+
+fit_HvW <- growth(Model_HeadVsWeight, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvW, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvW, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+# Calculate one-sided p-values testing positive associations
+pe_weight <- parameterEstimates(fit_HvW)
+
+pe_weight$p_one_sided_positive <- pnorm(
+  pe_weight$z,
+  lower.tail = FALSE
+)
+
+# Display both two-sided and one-sided p-values
+print(
+  pe_weight[
+    pe_weight$lhs == "head_vs_weight_z" &
+      pe_weight$op == "~" &
+      pe_weight$rhs %in% c("i", "s"),
+    c("lhs", "rhs", "est", "se", "z",
+      "pvalue", "p_one_sided_positive")
+  ],
+  digits = 10
+)
+```
+
+### Per reviewer's request, we are adding COVARIATES -this is revision 9.8.2026- checked 12.1.2026
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+#load the nutrition data first
+#file_path <- file.choose()
+
+# Print the file path to verify
+#print(file_path)
+
+#maternal age (Age_at_V1)
+#maternal nutrition (AHEI2010)
+#tobacco use/nicotine ever (SmokeCat1) 
+#tobacco in the past 3 months (SmokeCat2)
+#race/ethnicity (race) 
+#gravidity (GravCat)
+#maternal height (Height_V1_cm) 
+
+####### tobacco use/nicotine ever (SmokeCat1) #######
+# 1 = ever used tobacco; 0 = never used tobacco; NA = missing/other
+SMFM$smoke_ever_binary <- ifelse(
+  SMFM$SmokeCat1 == 1, 1L,
+  ifelse(SMFM$SmokeCat1 == 2, 0L, NA_integer_)
+)
+
+# 
+table(SMFM$SmokeCat1, SMFM$smoke_ever_binary, useNA = "ifany")
+table(SMFM$smoke_ever_binary, useNA = "ifany")
+
+####### tobacco in the past 3 months (SmokeCat2) #######
+SMFM$smoke_prepreg_binary <- ifelse(
+  SMFM$SmokeCat2 == 1, 1L,
+  ifelse(SMFM$SmokeCat2 == 2, 0L, NA_integer_)
+)
+
+# 
+table(SMFM$SmokeCat2, SMFM$smoke_prepreg_binary, useNA = "ifany")
+table(SMFM$smoke_prepreg_binary, useNA = "ifany")
+
+###### recode Race ########
+# Race = 1: Non-Hispanic White -> 0
+# Race = 2–8: Other race/ethnicity categories -> 1
+# Race = 9 or NA: Missing -> NA
+
+SMFM$race_binary <- ifelse(
+  is.na(SMFM$Race) | SMFM$Race == 9,
+  NA_integer_,
+  ifelse(
+    SMFM$Race == 1,
+    0L,
+    ifelse(SMFM$Race %in% 2:8, 1L, NA_integer_)
+  )
+)
+
+# 
+table(SMFM$Race, SMFM$race_binary, useNA = "ifany")
+
+# 
+table(SMFM$race_binary, useNA = "ifany")
+
+##### Descriptives of maternal nutrition (AHEI2010) ##### 
+summary(SMFM$AHEI2010)          # Min、Q1、Median、Mean、Q3、Max
+sd(SMFM$AHEI2010, na.rm = TRUE)  # SD
+sum(is.na(SMFM$AHEI2010))       # missing data
+
+# GravCat：各类别人数（包括缺失）
+table(SMFM$GravCat, useNA = "ifany")
+prop.table(table(SMFM$GravCat)) * 100
+
+# Height_V1_cm：描述统计
+c(
+  N = sum(!is.na(SMFM$Height_V1_cm)),
+  Missing = sum(is.na(SMFM$Height_V1_cm)),
+  Min = min(SMFM$Height_V1_cm, na.rm = TRUE),
+  Median = median(SMFM$Height_V1_cm, na.rm = TRUE),
+  Mean = mean(SMFM$Height_V1_cm, na.rm = TRUE),
+  SD = sd(SMFM$Height_V1_cm, na.rm = TRUE),
+  Max = max(SMFM$Height_V1_cm, na.rm = TRUE)
+)
+
+### run correlation 
+vars <- c(
+  "Age_at_V1", "AHEI2010",
+  "smoke_ever_binary", "smoke_prepreg_binary",
+  "race_binary", "GravCat", "Height_V1_cm",
+  "head_vs_length_z", "head_vs_weight_z"
+)
+
+cor_data <- SMFM[, vars]
+cor_data$GravCat <- factor(cor_data$GravCat)
+
+cor_matrix <- model.matrix(
+  ~ . - 1,
+  data = cor_data,
+  na.action = na.pass
+)
+
+round(cor(cor_matrix, use = "pairwise.complete.obs"), 2)
+```
+
+### Revised Table 2 & Figure 2 & Figure 3. Maternal BMI Growth Pattern Predicts Birth Outcomes (ADJUSTED MODELS) -this is revision 11.8.2026- checked 12.1.2026 {.tabset}
+
+#### head vs.length ########## 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsLength <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: head vs length difference
+  head_vs_length_z ~ 1 +i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_HvL <- growth(Model_HeadVsLength, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvL, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+pe <- parameterEstimates(fit_HvL)
+pe$p_one_sided_positive <- pnorm(pe$z, lower.tail = FALSE)
+pe[
+  pe$lhs == "head_vs_length_z" &
+    pe$op == "~" &
+    pe$rhs %in% c("i", "s"),
+  c("lhs", "rhs", "est", "se", "z",
+    "pvalue", "p_one_sided_positive")
+]
+```
+
+#### head_vs_weight ########## 
+
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+
+Model_HeadVsWeight <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  # outcome: head vs weight difference
+  head_vs_weight_z  ~ 1+i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm '
+
+fit_HvW <- growth(Model_HeadVsWeight, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HvW, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvW, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+# Calculate one-sided p-values for positive associations
+pe_weight <- parameterEstimates(fit_HvW)
+pe_weight$p_one_sided_positive <- pnorm(
+  pe_weight$z,
+  lower.tail = FALSE
+)
+
+# Display the intercept and slope associations
+pe_weight[
+  pe_weight$lhs == "head_vs_weight_z" &
+    pe_weight$op == "~" &
+    pe_weight$rhs %in% c("i", "s"),
+  c("lhs", "rhs", "est", "se", "z",
+    "pvalue", "p_one_sided_positive")
+]
+```
+
+### Supplemental Table S4. Maximum likelihood parameter estimates for the adjusted model of maternal BMI growth pattern and newborn head-to-body in samples who are overweight and obese (n=3923) {.tabset}
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+SMFM_over_and_obese <- SMFM %>%
+  filter(BMI_prepreg >= 25)
+
+#sample size for the sub-sample 
+SMFM %>% 
+  filter(BMI_prepreg >= 25) %>% 
+  summarise(n_subjects = n_distinct(STUDYID))
+```
+
+#### head vs.length ########## 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsLength <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: head vs length difference
+  head_vs_length_z ~ 1+ i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_HvL <- growth(Model_HeadVsLength, data = SMFM_over_and_obese, missing = "fiml", estimator = "MLR")
+summary(fit_HvL, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvL, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+# Calculate one-sided p-values testing positive associations
+pe_length <- parameterEstimates(fit_HvL)
+
+pe_length$p_one_sided_positive <- pnorm(
+  pe_length$z,
+  lower.tail = FALSE
+)
+
+# Display both two-sided and one-sided p-values
+print(
+  pe_length[
+    pe_length$lhs == "head_vs_length_z" &
+      pe_length$op == "~" &
+      pe_length$rhs %in% c("i", "s"),
+    c("lhs", "rhs", "est", "se", "z",
+      "pvalue", "p_one_sided_positive")
+  ],
+  digits = 10
+)
+```
+
+#### head_vs_weight ########## 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+Model_HeadVsWeight <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  # outcome: head vs weight difference
+  head_vs_weight_z  ~ 1+ i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm '
+
+fit_HvW <- growth(Model_HeadVsWeight, data = SMFM_over_and_obese, missing = "fiml", estimator = "MLR")
+summary(fit_HvW, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HvW, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+# Calculate one-sided p-values testing positive associations
+pe_weight <- parameterEstimates(fit_HvW)
+
+pe_weight$p_one_sided_positive <- pnorm(
+  pe_weight$z,
+  lower.tail = FALSE
+)
+
+# Display both two-sided and one-sided p-values
+print(
+  pe_weight[
+    pe_weight$lhs == "head_vs_weight_z" &
+      pe_weight$op == "~" &
+      pe_weight$rhs %in% c("i", "s"),
+    c("lhs", "rhs", "est", "se", "z",
+      "pvalue", "p_one_sided_positive")
+  ],
+  digits = 10
+)
+```
+
+### Supplemental Table S5. Sensitivity analysis of weekly maternal BMI change and neonatal head circumference relative to length and weight
+```{r weekly-bmi-sensitivity, include=TRUE, message=FALSE, warning=TRUE}
+# Average weekly BMI change
+SMFM$BMI_change_per_week <-
+  (SMFM$BMI_delivery - SMFM$BMI_prepreg) /
+  (SMFM$gestational_age_days / 7)
+
+summary(SMFM$gestational_age_days)
+summary(SMFM$BMI_change_per_week)
+
+# Head vs length
+Sensitivity_HeadVsLength <- lm(
+  head_vs_length_z ~ BMI_prepreg + BMI_change_per_week +
+    gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 +
+    smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm,
+  data = SMFM
+)
+
+summary(Sensitivity_HeadVsLength)
+confint(Sensitivity_HeadVsLength, level = 0.95)
+
+# Head vs weight
+Sensitivity_HeadVsWeight <- lm(
+  head_vs_weight_z ~ BMI_prepreg + BMI_change_per_week +
+    gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 +
+    smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm,
+  data = SMFM
+)
+
+summary(Sensitivity_HeadVsWeight)
+confint(Sensitivity_HeadVsWeight, level = 0.95)
+
+# Sample sizes
+nobs(Sensitivity_HeadVsLength)
+nobs(Sensitivity_HeadVsWeight)
+```
+
+### Supplemental Table S6 (previously Table R1). Reviewer's feedback (If possible, I would encourage the authors to perform an additional analysis assessing head circumference relative to neonatal weight and/or length without relying exclusively on simple ratios)
+```{r, include=TRUE, message=FALSE,warning=TRUE}
+########## Head circumference adjusted for length ##########
+Model_HC_Length <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: head circumference adjusted for length
+  BabyHeadCircum_cm ~ 1+ i + s + BabyLength_cm + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_HC_Length <- growth(Model_HC_Length, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HC_Length, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HC_Length, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+########## Head circumference adjusted for weight ##########
+Model_HC_Weight <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg+1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  # outcome: head circumference adjusted for weight
+  BabyHeadCircum_cm ~ 1+i + s + BirthWeight_g + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_HC_Weight <- growth(Model_HC_Weight, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_HC_Weight, fit.measures = TRUE, standardized=TRUE, rsquare = TRUE,ci=TRUE)
+fitMeasures(fit_HC_Weight, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+```
+
+### Figure 1 
+```{r , include=TRUE, message=FALSE,warning=TRUE}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+SMFM %>%
+  select(STUDYID, BMI_prepreg, BMI_V1, BMI_V2, BMI_V3, BMI_delivery) %>%
+  pivot_longer(
+    cols = -STUDYID,
+    names_to = "Visit",
+    values_to = "BMI"
+  ) %>%
+  mutate(
+    Visit = factor(
+      Visit,
+      levels = c("BMI_prepreg", "BMI_V1", "BMI_V2", "BMI_V3", "BMI_delivery"),
+      labels = c("Pre-Pregnancy", "Visit 1", "Visit 2", "Visit 3", "Visit 4")
+    )
+  ) %>%
+  ggplot(aes(x = Visit, y = BMI, group = STUDYID)) +
+  
+  # individual trajectories
+  geom_line(color = "gray85", alpha = 0.5) +
+  
+  # individual points
+  geom_point(
+    color = "gray60",
+    alpha = 0.4,
+    size = 0.8,
+    position = position_jitter(width = 0.05, height = 0)
+  ) +
+  
+  # mean trajectory (blue line)
+  stat_summary(
+    fun = mean,
+    geom = "line",
+    aes(group = 1),
+    linewidth = 1.6,
+    color = "blue"
+  ) +
+  
+  # mean points
+  stat_summary(
+    fun = mean,
+    geom = "point",
+    aes(group = 1),
+    size = 3.5,
+    color = "blue"
+  ) +
+  
+  labs(
+    y = "Maternal BMI",
+    x = ""
+  ) +
+  scale_y_continuous(breaks = c(seq(10, 70, by = 10), 80)) +
+  
+  theme_minimal(base_size = 14) +
+  theme(
+    axis.title.y = element_text(size = 18),
+    axis.text.x  = element_text(size = 16),
+    axis.text.y  = element_text(size = 16),
+    panel.border = element_rect(color = "gray", fill = NA, linewidth = 0.7)
+  )
+
+ggsave(
+  paste(outputpath,"Figure 1.jpeg", sep=''),
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+### Supplement Table S6 (previously Table R2) Reviewer's comments (Missing data are not negligible for the neonatal outcomes, with approximately 13-14% missingness according to Supplemental Table S1. The use of FIML is reasonable, but its validity relies on assumptions regarding the mechanism generating missing data. I suggest providing more information about women with and without available neonatal anthropometry and discussing the plausibility of the missing-at-random assumption. A complete-case sensitivity analysis, or another appropriate sensitivity analysis for missingness, would also be reassuring.)
+```{r maternal-characteristics-missingness, include=TRUE, message=FALSE}
+# Maternal characteristics from Table 1
+continuous_vars <- c(
+  "Age_at_V1", "AHEI2010", "Height_V1_cm",
+  "BMI_prepreg", "BMI_V1", "BMI_V2", "BMI_V3", "BMI_delivery"
+)
+
+categorical_vars <- c(
+  "AgeCat_V1", "CRace", "Education",
+  "SmokeCat2", "GravCat", "BMI_prepreg_3cat"
+)
+
+make_missing_table <- function(data, outcome) {
+
+  available <- !is.na(data[[outcome]])
+
+  summarize_group <- function(d) {
+
+    continuous_rows <- do.call(rbind, lapply(
+      continuous_vars, function(v) {
+
+        observed <- d[[v]][!is.na(d[[v]])]
+
+        data.frame(
+          Characteristic = v,
+          Value = if (length(observed) > 0) {
+            sprintf("%.2f (%.2f)", mean(observed), sd(observed))
+          } else {
+            "NA"
+          }
+        )
+      }
+    ))
+
+    categorical_rows <- do.call(rbind, lapply(
+      categorical_vars, function(v) {
+
+        x <- as.character(d[[v]])
+
+        categories <- if (is.factor(data[[v]])) {
+          levels(data[[v]])
+        } else {
+          as.character(sort(unique(
+            data[[v]][!is.na(data[[v]])]
+          )))
+        }
+
+        counts <- vapply(
+          categories,
+          function(level) sum(x == level, na.rm = TRUE),
+          numeric(1)
+        )
+
+        denominator <- sum(!is.na(x))
+
+        values <- if (denominator > 0) {
+          sprintf("%d (%.1f%%)", counts, 100 * counts / denominator)
+        } else {
+          rep("0 (NA)", length(counts))
+        }
+
+        data.frame(
+          Characteristic = paste0(v, ": ", categories),
+          Value = values
+        )
+      }
+    ))
+
+    rbind(
+      data.frame(
+        Characteristic = "Group N",
+        Value = as.character(nrow(d))
+      ),
+      continuous_rows,
+      categorical_rows
+    )
+  }
+
+  observed_table <- summarize_group(data[available, , drop = FALSE])
+  missing_table <- summarize_group(data[!available, , drop = FALSE])
+
+  data.frame(
+    Characteristic = observed_table$Characteristic,
+    Outcome_available = observed_table$Value,
+    Outcome_missing = missing_table$Value
+  )
+}
+
+#### Head-to-length
+
+Table_missing_length <- make_missing_table(
+  SMFM, "head_vs_length_z"
+)
+
+knitr::kable(
+  Table_missing_length,
+  col.names = c(
+    "Maternal characteristic",
+    "Head-to-length available",
+    "Head-to-length missing"
+  ),
+  caption = "Maternal characteristics by availability of head-to-length ratio"
+) %>%
+  kable_classic(., full=F)
+
+#### Head-to-weight
+
+Table_missing_weight <- make_missing_table(
+  SMFM, "head_vs_weight_z"
+)
+
+knitr::kable(
+  Table_missing_weight,
+  col.names = c(
+    "Maternal characteristic",
+    "Head-to-weight available",
+    "Head-to-weight missing"
+  ),
+  caption = "Maternal characteristics by availability of head-to-weight ratio"
+)%>%
+  kable_classic(., full=F)
+
+
+#### Table note
+
+cat(
+  "\n\nNote. Continuous variables are presented as mean (SD) and ",
+  "categorical variables as n (%). Statistics were calculated using ",
+  "available data for each variable. Percentages use the non-missing ",
+  "count for that variable within each group.\n",
+  sep = ""
+)
+```
+
+### Supplemental Table S7 (previously Table R3) Sensitivity Analysis for complete-case only 
+```{r complete-case-sensitivity, include=TRUE, message=FALSE, warning=TRUE}
+#### Select complete cases
+common_vars <- c(
+  "BMI_prepreg", "BMI_V1", "BMI_V2", "BMI_V3", "BMI_delivery",
+  "gestational_age_days", "baby_sex", "Age_at_V1", "AHEI2010",
+  "smoke_prepreg_binary", "race_binary", "GravCat", "Height_V1_cm"
+)
+
+vars_length_cc <- c(common_vars, "head_vs_length_z")
+vars_weight_cc <- c(common_vars, "head_vs_weight_z")
+
+SMFM_length_cc <- SMFM[
+  complete.cases(SMFM[, vars_length_cc]),
+  ,
+  drop = FALSE
+]
+
+SMFM_weight_cc <- SMFM[
+  complete.cases(SMFM[, vars_weight_cc]),
+  ,
+  drop = FALSE
+]
+
+# Complete-case sample sizes
+data.frame(
+  Outcome = c("Head-to-length", "Head-to-weight"),
+  N = c(nrow(SMFM_length_cc), nrow(SMFM_weight_cc))
+)
+
+########## Head-to-length ##########
+Model_HeadVsLength_cc <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+
+  i ~~ s
+
+  # outcome
+  head_vs_length_z ~ 1+ i + s + gestational_age_days + baby_sex +
+    Age_at_V1 + AHEI2010 + smoke_prepreg_binary +
+    race_binary + GravCat + Height_V1_cm
+'
+
+fit_HvL_cc <- growth(
+  Model_HeadVsLength_cc,
+  data = SMFM_length_cc,
+  missing = "listwise",
+  estimator = "MLR"
+)
+
+summary(
+  fit_HvL_cc,
+  fit.measures = TRUE,
+  standardized = TRUE,
+  rsquare = TRUE,
+  ci = TRUE
+)
+
+fitMeasures(
+  fit_HvL_cc,
+  c("cfi", "tli", "rmsea", "srmr", "chisq", "df", "pvalue")
+)
+
+# Extract parameter estimates
+pe_HvL_cc <- parameterEstimates(
+  fit_HvL_cc,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+# Calculate one-sided p-values for a POSITIVE-direction hypothesis
+pe_HvL_cc$one_sided_p <- ifelse(
+  pe_HvL_cc$z >= 0,
+  pe_HvL_cc$pvalue / 2,
+  1 - pe_HvL_cc$pvalue / 2
+)
+
+# Show regression paths only
+pe_HvL_cc[
+  pe_HvL_cc$op == "~",
+  c("lhs", "op", "rhs", "est", "se", "z", "pvalue", "one_sided_p")
+]
+########## Head-to-weight ##########
+
+Model_HeadVsWeight_cc <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+
+  # outcome
+  head_vs_weight_z ~ 1+ i + s + gestational_age_days + baby_sex +
+    Age_at_V1 + AHEI2010 + smoke_prepreg_binary +
+    race_binary + GravCat + Height_V1_cm
+'
+
+fit_HvW_cc <- growth(
+  Model_HeadVsWeight_cc,
+  data = SMFM_weight_cc,
+  missing = "listwise",
+  estimator = "MLR"
+)
+
+summary(
+  fit_HvW_cc,
+  fit.measures = TRUE,
+  standardized = TRUE,
+  rsquare = TRUE,
+  ci = TRUE
+)
+
+fitMeasures(
+  fit_HvW_cc,
+  c("cfi", "tli", "rmsea", "srmr", "chisq", "df", "pvalue")
+)
+
+# Extract parameter estimates
+pe_HvW_cc <- parameterEstimates(
+  fit_HvW_cc,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+# One-sided p-values for a POSITIVE-direction hypothesis
+pe_HvW_cc$one_sided_p <- ifelse(
+  pe_HvW_cc$z >= 0,
+  pe_HvW_cc$pvalue / 2,
+  1 - pe_HvW_cc$pvalue / 2
+)
+
+# Show regression paths only
+pe_HvW_cc[
+  pe_HvW_cc$op == "~",
+  c("lhs", "op", "rhs", "est", "se", "z", "pvalue", "one_sided_p")
+]
+```
+
+### Supplemental Table S8. Spline test
+```{r spline test, include=TRUE, message=FALSE}
+# Sensitivity analysis: observed pre-pregnancy BMI and neonatal outcomes
+# Compare linear vs natural cubic spline associations.
+# These supplementary models do not include the latent BMI slope.
+
+covariates <- c(
+  "gestational_age_days",
+  "baby_sex",
+  "Age_at_V1",
+  "AHEI2010",
+  "smoke_prepreg_binary",
+  "race_binary",
+  "GravCat",
+  "Height_V1_cm"
+)
+
+test_nonlinearity <- function(outcome, data) {
+
+  variables <- c(outcome, "BMI_prepreg", covariates)
+
+  # Identical complete-case sample for both models
+  d <- data[
+    complete.cases(data[, variables]),
+    variables,
+    drop = FALSE
+  ]
+
+  # Linear BMI model
+  fit_linear <- lm(
+    reformulate(
+      c("BMI_prepreg", covariates),
+      response = outcome
+    ),
+    data = d
+  )
+
+  # Natural cubic spline BMI model: 3 degrees of freedom
+  fit_spline <- lm(
+    reformulate(
+      c("splines::ns(BMI_prepreg, df = 3)", covariates),
+      response = outcome
+    ),
+    data = d
+  )
+
+  comparison <- anova(fit_linear, fit_spline)
+
+  results <- data.frame(
+    Outcome = outcome,
+    N = nrow(d),
+    AIC_linear = AIC(fit_linear),
+    AIC_spline = AIC(fit_spline),
+    P_nonlinearity = comparison$`Pr(>F)`[2]
+  )
+
+  return(list(
+    results = results,
+    comparison = comparison,
+    fit_linear = fit_linear,
+    fit_spline = fit_spline
+  ))
+}
+
+########## Head vs length ##########
+
+nonlinear_HvL <- test_nonlinearity(
+  outcome = "head_vs_length_z",
+  data = SMFM
+)
+
+print(nonlinear_HvL$comparison)
+
+########## Head vs weight ##########
+
+nonlinear_HvW <- test_nonlinearity(
+  outcome = "head_vs_weight_z",
+  data = SMFM
+)
+
+print(nonlinear_HvW$comparison)
+
+########## Combined results ##########
+nonlinearity_results <- rbind(
+  nonlinear_HvL$results,
+  nonlinear_HvW$results
+)
+
+print(nonlinearity_results, row.names = FALSE)
+```
+
+### Supplement Table S9 (previously Table R4). 
+
+* Use V1 as baseline (Pre-pregnancy weight was self-reported whereas subsequent weights were measured. This is acknowledged as a limitation, but it has an additional implication for the latent trajectory: the first value differs systematically in measurement method from the remaining assessments. Under-reporting of weight is also more common at higher BMI levels. I would appreciate some discussion of how this differential measurement error could affect both the estimated intercept and slope. If a measured weight from early pregnancy is available, a sensitivity analysis using this value to approximate baseline adiposity could be informative) 
+```{r, include=TRUE, message=FALSE}
+########## Head vs length: V1 baseline ##########
+Model_HeadVsLength_V1 <- '
+  # Latent growth from V1 to near delivery
+  i =~ 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+
+  i ~~ s
+
+  # Outcome
+  head_vs_length_z ~1+ i + s + gestational_age_days + baby_sex +
+    Age_at_V1 + AHEI2010 + smoke_prepreg_binary +
+    race_binary + GravCat + Height_V1_cm
+'
+
+fit_HvL_V1 <- growth(
+  Model_HeadVsLength_V1,
+  data = SMFM,
+  missing = "fiml",
+  estimator = "MLR"
+)
+
+summary(
+  fit_HvL_V1,
+  fit.measures = TRUE,
+  standardized = TRUE,
+  rsquare = TRUE,
+  ci = TRUE
+)
+
+fitMeasures(
+  fit_HvL_V1,
+  c("cfi", "tli", "rmsea", "srmr", "chisq", "df", "pvalue")
+)
+
+pe_length_V1 <- parameterEstimates(
+  fit_HvL_V1,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+pe_length_V1$p_one_sided_positive <- pnorm(
+  pe_length_V1$z,
+  lower.tail = FALSE
+)
+
+results_HvL_V1 <- pe_length_V1[
+  pe_length_V1$lhs == "head_vs_length_z" &
+    pe_length_V1$op == "~" &
+    pe_length_V1$rhs %in% c("i", "s"),
+  c(
+    "lhs", "rhs", "est", "se", "z", "pvalue",
+    "p_one_sided_positive", "ci.lower", "ci.upper", "std.all"
+  )
+]
+
+print(results_HvL_V1)
+
+
+########## Head vs weight: V1 baseline ##########
+
+Model_HeadVsWeight_V1 <- '
+  # Latent growth from V1 to near delivery
+  i =~ 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+
+  i ~~ s
+
+  # Outcome
+  head_vs_weight_z ~ 1+ i + s + gestational_age_days + baby_sex +
+    Age_at_V1 + AHEI2010 + smoke_prepreg_binary +
+    race_binary + GravCat + Height_V1_cm
+'
+
+fit_HvW_V1 <- growth(
+  Model_HeadVsWeight_V1,
+  data = SMFM,
+  missing = "fiml",
+  estimator = "MLR"
+)
+
+summary(
+  fit_HvW_V1,
+  fit.measures = TRUE,
+  standardized = TRUE,
+  rsquare = TRUE,
+  ci = TRUE
+)
+
+fitMeasures(
+  fit_HvW_V1,
+  c("cfi", "tli", "rmsea", "srmr", "chisq", "df", "pvalue")
+)
+
+pe_weight_V1 <- parameterEstimates(
+  fit_HvW_V1,
+  standardized = TRUE,
+  ci = TRUE
+)
+
+pe_weight_V1$p_one_sided_positive <- pnorm(
+  pe_weight_V1$z,
+  lower.tail = FALSE
+)
+
+results_HvW_V1 <- pe_weight_V1[
+  pe_weight_V1$lhs == "head_vs_weight_z" &
+    pe_weight_V1$op == "~" &
+    pe_weight_V1$rhs %in% c("i", "s"),
+  c(
+    "lhs", "rhs", "est", "se", "z", "pvalue",
+    "p_one_sided_positive", "ci.lower", "ci.upper", "std.all"
+  )
+]
+
+print(results_HvW_V1)
+
+
+########## Combined results ##########
+
+results_V1_baseline <- rbind(
+  results_HvL_V1,
+  results_HvW_V1
+)
+
+print(results_V1_baseline, row.names = FALSE)
+
+```
+
+#### Supplemental Table 10
+```{r, include=TRUE, message=FALSE, warning=TRUE}
+# Supplementary analyses: Individual neonatal anthropometric measures
+
+#### 1. Neonatal head circumference (cm) ##########
+
+Model_head <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: neonatal head circumference (cm)
+  BabyHeadCircum_cm ~ 1 + i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_head <- growth(Model_head, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_head, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE, ci = TRUE)
+fitMeasures(fit_head, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+#### 2. Neonatal birth length (cm) ##########
+
+Model_length <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: neonatal birth length (cm)
+  BabyLength_cm ~ 1 + i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm'
+
+fit_length <- growth(Model_length, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_length, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE, ci = TRUE)
+fitMeasures(fit_length, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+
+#### 3. Neonatal birth weight (kg) ##########
+
+Model_BirthWeight <- '
+  # latent growth for maternal BMI
+  i =~ 1*BMI_prepreg + 1*BMI_V1 + 1*BMI_V2 + 1*BMI_V3 + 1*BMI_delivery
+  s =~ 0*BMI_prepreg + NA*BMI_V1 + NA*BMI_V2 + NA*BMI_V3 + 1*BMI_delivery
+  
+  i ~~ s
+  
+  # outcome: neonatal birth weight (kg)
+  BirthWeight_kg ~ 1 + i + s + gestational_age_days + baby_sex + Age_at_V1 + AHEI2010 + smoke_prepreg_binary + race_binary + GravCat + Height_V1_cm
+'
+
+fit_BirthWeight <- growth(Model_BirthWeight, data = SMFM, missing = "fiml", estimator = "MLR")
+summary(fit_BirthWeight, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE, ci = TRUE)
+fitMeasures(fit_BirthWeight, c("cfi","tli","rmsea","srmr","chisq","df","pvalue"))
+
+#### 4. Summary of standardized regression coefficients ##########
+
+extract_results <- function(fit, outcome) {
+  
+  results <- standardizedSolution(fit, ci = TRUE)
+  
+  results <- results[
+    results$lhs == outcome &
+    results$op == "~" &
+    results$rhs %in% c("i", "s"),
+    c("lhs", "rhs", "est.std", "se", "ci.lower", "ci.upper", "pvalue")
+  ]
+  
+  return(results)
+}
+
+# Combine results across three outcomes
+results_neonatal <- rbind(
+  extract_results(fit_head, "BabyHeadCircum_cm"),
+  extract_results(fit_length, "BabyLength_cm"),
+  extract_results(fit_BirthWeight, "BirthWeight_kg")
+)
+
+# Display results
+knitr::kable(results_neonatal, digits = 4, row.names = FALSE)
+```
+
